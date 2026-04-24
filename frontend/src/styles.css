@@ -1,0 +1,8 @@
+/* Global styles */
+/* TODO: import Google Font (e.g. Inter) */
+/* TODO: define CSS variables for color palette, spacing, typography */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
