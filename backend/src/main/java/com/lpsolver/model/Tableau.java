@@ -1,12 +1,14 @@
 package com.lpsolver.model;
 
 import lombok.Data;
+import java.util.List;
 
 @Data
 public class Tableau {
-    // TODO: stepNumber (int)
-    // TODO: basisVariables (List<String>)
-    // TODO: table (double[][] - the full simplex tableau matrix)
-    // TODO: pivotRow, pivotColumn (int)
-    // TODO: description (String - e.g. "Pivot on x2")
+    private int stepNumber;
+    private List<String> basisVariables;
+    private double[][] table;
+    private int pivotRow;
+    private int pivotColumn;
+    private String description;
 }
