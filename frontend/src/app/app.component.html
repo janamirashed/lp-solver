@@ -1,5 +1,32 @@
-<!-- TODO: Add navbar with app title and navigation links -->
-<nav><!-- navbar --></nav>
-<main>
+<nav class="navbar">
+
+  <span class="nav-brand">
+    <span class="brand-lp">LP</span>
+    <span class="brand-name">SOLVER</span>
+  </span>
+
+  <!-- Sliding pill tabs -->
+  <div class="nav-tabs">
+    <div class="slider-pill" [class.slide-right]="activeTabIndex === 1"></div>
+
+    <button class="nav-tab" id="tab-solver"
+            [class.active]="activeTabIndex === 0"
+            (click)="goTo(0, '/solver')">
+      <span class="tab-icon">⟨/⟩</span>
+      <span>Solver</span>
+    </button>
+
+    <button class="nav-tab" id="tab-results"
+            [class.active]="activeTabIndex === 1"
+            (click)="goTo(1, '/results')">
+      <span class="tab-icon">◎</span>
+      <span>Results</span>
+    </button>
+  </div>
+
+
+</nav>
+
+<main class="main-content">
   <router-outlet></router-outlet>
 </main>

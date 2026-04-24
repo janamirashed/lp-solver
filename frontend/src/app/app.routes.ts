@@ -1,7 +1,20 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  // TODO: { path: '', redirectTo: 'solver', pathMatch: 'full' },
-  // TODO: { path: 'solver', loadComponent: () => import('./features/problem-input/...) }
-  // TODO: { path: 'results', loadComponent: () => import('./features/results/...) }
+  { path: '', redirectTo: 'solver', pathMatch: 'full' },
+  {
+    path: 'solver',
+    loadComponent: () =>
+      import('./features/problem-input/problem-input.component').then(m => m.ProblemInputComponent),
+  },
+  {
+    path: 'results',
+    loadComponent: () =>
+      import('./features/results/results.component').then(m => m.ResultsComponent),
+  },
+  {
+    path: 'results/steps',
+    loadComponent: () =>
+      import('./features/tableau-viewer/tableau-viewer.component').then(m => m.TableauViewerComponent),
+  },
 ];

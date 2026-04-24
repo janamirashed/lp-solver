@@ -1,6 +1,146 @@
-<!-- TODO: Problem input form -->
-<!-- Section 1: Problem size (num variables, num constraints) -->
-<!-- Section 2: Objective function row -->
-<!-- Section 3: Dynamic constraint rows -->
-<!-- Section 4: Submit button -->
-<p>problem-input works!</p>
+<div class="solver-layout">
+
+  <!-- ───── LEFT PANEL ───── -->
+  <section class="panel left-panel">
+
+    <!-- Problem Size -->
+    <div class="section-block">
+      <p class="section-label">Define Problem</p>
+      <div class="size-row">
+        <div class="field-group">
+          <label class="field-label" for="numVars">Variables (n)</label>
+          <input id="numVars" class="num-input" type="number" min="1" max="10"
+                 [(ngModel)]="numVars">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="numCons">Constraints (m)</label>
+          <input id="numCons" class="num-input" type="number" min="1" max="10"
+                 [(ngModel)]="numConstraints">
+        </div>
+        <button class="btn-generate" id="btn-generate" (click)="generateForm()">Generate</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Objective Function -->
+    <div class="section-block">
+      <div class="section-header-row">
+        <p class="section-label">Objective Function</p>
+        <div class="toggle-group">
+          <button class="toggle-btn" id="btn-max"
+                  [class.active]="isMaximize"
+                  (click)="isMaximize=true">Max</button>
+          <button class="toggle-btn" id="btn-min"
+                  [class.active]="!isMaximize"
+                  (click)="isMaximize=false">Min</button>
+        </div>
+      </div>
+
+      <div class="coeff-row">
+        <span class="z-label">Z =</span>
+        <ng-container *ngFor="let c of objectiveCoeffs; let i = index; trackBy: trackByIdx">
+          <input class="coeff-input" type="number" [id]="'obj-' + i"
+                 [(ngModel)]="objectiveCoeffs[i]">
+          <span class="var-label">x<sub>{{i+1}}</sub></span>
+          <span class="plus-sign" *ngIf="i < objectiveCoeffs.length - 1">+</span>
+        </ng-container>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Constraints -->
+    <div class="section-block">
+      <p class="section-label">Constraints</p>
+      <div class="constraints-list">
+        <div class="constraint-row" *ngFor="let con of constraints; let i = index; trackBy: trackByIdx">
+          <span class="row-label">R{{i+1}}</span>
+          <span class="bracket">[</span>
+          <ng-container *ngFor="let c of con.coeffs; let j = index; trackBy: trackByIdx">
+            <input class="coeff-input sm" type="number"
+                   [id]="'con-' + i + '-' + j"
+                   [(ngModel)]="constraints[i].coeffs[j]">
+          </ng-container>
+          <span class="bracket">]</span>
+          <select class="type-select" [id]="'type-' + i"
+                  [(ngModel)]="constraints[i].type">
+            <option *ngFor="let t of constraintTypeOptions" [value]="t">{{t}}</option>
+          </select>
+          <input class="coeff-input rhs" type="number" [id]="'rhs-' + i"
+                 [(ngModel)]="constraints[i].rhs">
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Variable Restrictions -->
+    <div class="section-block">
+      <p class="section-label">Variable Restrictions</p>
+      <div class="restrictions-row">
+        <label class="checkbox-label" *ngFor="let v of varNames; let i = index; trackBy: trackByIdx">
+          <input type="checkbox" [id]="'unres-' + i" [(ngModel)]="unrestrictedVars[i]">
+          <span class="checkmark"></span>
+          <span>x<sub>{{i+1}}</sub> unrestricted</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Solve Button -->
+    <button class="btn-solve" id="btn-solve" (click)="solveProblem()">
+      Solve Problem
+    </button>
+
+  </section>
+
+  <!-- ───── RIGHT PANEL ───── -->
+  <aside class="panel right-panel">
+
+    <!-- Solving Method -->
+    <div class="section-block">
+      <p class="section-label">Solving Method</p>
+      <div class="method-cards">
+
+        <div class="method-card" id="method-simplex"
+             [class.selected]="selectedMethod === 'simplex'"
+             (click)="selectedMethod = 'simplex'">
+          <div class="method-card-top">
+            <span class="method-title">Standard Simplex</span>
+            <span class="method-check" *ngIf="selectedMethod === 'simplex'">✓</span>
+          </div>
+          <p class="method-desc">
+            For LP problems with all ≤ constraints. Iterative algebraic procedure using slack variables.
+          </p>
+        </div>
+
+        <div class="method-card" id="method-twophase"
+             [class.selected]="selectedMethod === 'twophase'"
+             (click)="selectedMethod = 'twophase'">
+          <div class="method-card-top">
+            <span class="method-title">Two-Phase Simplex</span>
+            <span class="method-check" *ngIf="selectedMethod === 'twophase'">✓</span>
+          </div>
+          <p class="method-desc">
+            Handles ≥ and = constraints using artificial variables to find an initial basic feasible solution.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Live Preview -->
+    <div class="section-block">
+      <p class="section-label">Live Preview</p>
+      <pre class="preview-box"><ng-container *ngFor="let line of livePreviewLines; let i = index">
+<span [class.preview-keyword]="i === 0 || line.trim() === 'SUBJECT TO'"
+      [class.preview-obj]="i === 1"
+      [class.preview-constraint]="i > 1 && line.trim() !== 'SUBJECT TO'">{{line}}</span>
+</ng-container></pre>
+    </div>
+
+  </aside>
+
+</div>

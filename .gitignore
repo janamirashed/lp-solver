@@ -1,2 +1,15 @@
-# Project exclude paths
+# Backend exclude paths
 /backend/target/
+*.class
+
+# Frontend exclude paths
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.angular/
+
+# IDE & OS exclude paths
+/.idea/
+/frontend/.idea/
+*.iml
+.vscode/
+.DS_Store
