@@ -16,7 +16,6 @@ export class ResultsComponent {
   status: SolverStatus = 'OPTIMAL';
   objectiveValue = 14.0;
   tolerance = '1E-9';
-  tolerance = '1E-9';
 
   variableValues = [
     { name: 'x\u2081', type: 'Decision', value: 2.0 },
