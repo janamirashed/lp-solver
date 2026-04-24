@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-
-export type SolverStatus = 'OPTIMAL' | 'INFEASIBLE' | 'UNBOUNDED';
+import { SolverStatus } from '../../core/models/solver-result.model';
+import { SolverStateService } from '../../core/services/solver-state.service';
 
 @Component({
   selector: 'app-results',
@@ -11,8 +11,7 @@ export type SolverStatus = 'OPTIMAL' | 'INFEASIBLE' | 'UNBOUNDED';
   templateUrl: './results.component.html',
   styleUrl: './results.component.css',
 })
-export class ResultsComponent {
-  // Demo data — will be replaced by SolverService result
+export class ResultsComponent implements OnInit {
   status: SolverStatus = 'OPTIMAL';
   objectiveValue = 14.0;
   tolerance = '1E-9';
@@ -31,9 +30,29 @@ export class ResultsComponent {
     algorithm: 'Primal Simplex',
   };
 
-  get statusClass(): string {
-    return this.status.toLowerCase();
+  constructor(private state: SolverStateService) { }
+
+  ngOnInit() {
+    const result = this.state.getResult();
+    if (!result) return; // keep demo data
+
+    this.status = result.status;
+    this.objectiveValue = result.optimalValue;
+    this.variableValues = result.variableValues.map((val, i) => ({
+      name: `x${this.sub(i + 1)}`,
+      type: 'Decision',
+      value: val,
+    }));
+    this.executionMetrics = {
+      ...this.executionMetrics,
+      iterations: result.tableauSteps.length,
+      pivots: result.tableauSteps.filter(t => t.pivotRow >= 0).length,
+    };
   }
+
+  private sub(n: number): string { return String.fromCharCode(0x2080 + n); }
+
+  get statusClass(): string { return this.status.toLowerCase(); }
 
   get statusMessage(): string | null {
     switch (this.status) {

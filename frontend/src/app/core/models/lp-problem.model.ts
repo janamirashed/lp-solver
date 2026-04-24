@@ -1,10 +1,12 @@
 export type ConstraintType = 'LE' | 'GE' | 'EQ';
+export type SolverMethod   = 'SIMPLEX' | 'TWO_PHASE';
 
 export interface LpProblem {
-  // TODO: objectiveCoefficients: number[]
-  // TODO: constraintCoefficients: number[][]
-  // TODO: rhsValues: number[]
-  // TODO: constraintTypes: ConstraintType[]
-  // TODO: isMaximization: boolean
-  // TODO: unrestrictedVariables: number[]  (indices of unrestricted vars)
+  isMaximization: boolean;
+  method: SolverMethod;
+  objectiveCoefficients: number[];
+  constraintCoefficients: number[][];
+  rhsValues: number[];
+  constraintTypes: ConstraintType[];
+  unrestrictedVariables: number[];
 }

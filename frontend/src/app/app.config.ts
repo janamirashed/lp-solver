@@ -7,6 +7,5 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
     provideHttpClient(),
-    // TODO: provideAnimations() if using Angular animations
   ]
 };

@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { LpProblem, ConstraintType, SolverMethod } from '../../core/models/lp-problem.model';
+import { SolverStateService } from '../../core/services/solver-state.service';
 
 interface Constraint {
   coeffs: number[];
@@ -20,7 +22,8 @@ export class ProblemInputComponent implements OnInit {
   numVars = 3;
   numConstraints = 2;
   isMaximize = true;
-  selectedMethod: 'simplex' | 'twophase' = 'simplex';
+
+  constructor(private state: SolverStateService, private router: Router) {}
 
   objectiveCoeffs: number[] = [];
   constraints: Constraint[] = [];
@@ -74,10 +77,46 @@ export class ProblemInputComponent implements OnInit {
     return lines;
   }
 
+  // Auto-detect: any ≥ or = constraint, or unrestricted variable → Two-Phase
+  get detectedMethod(): { label: string; key: 'simplex' | 'twophase'; reason: string } {
+    const hasGeOrEq     = this.constraints.some(c => c.type === '≥' || c.type === '=');
+    const hasUnrestricted = this.unrestrictedVars.some(u => u);
+    if (hasGeOrEq) {
+      return { label: 'Two-Phase Simplex', key: 'twophase',
+               reason: 'Detected ≥ or = constraint — artificial variables required.' };
+    }
+    if (hasUnrestricted) {
+      return { label: 'Two-Phase Simplex', key: 'twophase',
+               reason: 'Detected unrestricted variable — variable substitution + Two-Phase required.' };
+    }
+    return { label: 'Standard Simplex', key: 'simplex',
+             reason: 'All constraints are ≤ with non-negative variables.' };
+  }
+
   solveProblem() {
-    // TODO: wire SolverService.solve(problem) → navigate to /results
-    console.log('Solve:', { isMaximize: this.isMaximize, method: this.selectedMethod,
-      objectiveCoeffs: this.objectiveCoeffs, constraints: this.constraints });
+    const method: SolverMethod =
+      this.detectedMethod.key === 'twophase' ? 'TWO_PHASE' : 'SIMPLEX';
+
+    const typeMap: Record<string, ConstraintType> = { '≤': 'LE', '≥': 'GE', '=': 'EQ' };
+
+    const payload: LpProblem = {
+      isMaximization:         this.isMaximize,
+      method,
+      objectiveCoefficients:  this.objectiveCoeffs,
+      constraintCoefficients: this.constraints.map(c => c.coeffs),
+      rhsValues:              this.constraints.map(c => c.rhs),
+      constraintTypes:        this.constraints.map(c => typeMap[c.type]),
+      unrestrictedVariables:  this.unrestrictedVars
+                                .map((u, i) => (u ? i : -1))
+                                .filter(i => i !== -1),
+    };
+
+    // TODO: inject SolverService and replace the two lines below:
+    // this.solverService.solve(payload).subscribe(result => {
+    //   this.state.setResult(result);
+    //   this.router.navigate(['/results']);
+    // });
+    console.log('Payload ready:', payload);
   }
 
   trackByIdx(i: number) { return i; }

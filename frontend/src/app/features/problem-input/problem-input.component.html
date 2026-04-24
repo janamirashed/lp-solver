@@ -97,37 +97,17 @@
   <!-- ───── RIGHT PANEL ───── -->
   <aside class="panel right-panel">
 
-    <!-- Solving Method -->
+    <!-- Auto-detected Method -->
     <div class="section-block">
       <p class="section-label">Solving Method</p>
-      <div class="method-cards">
-
-        <div class="method-card" id="method-simplex"
-             [class.selected]="selectedMethod === 'simplex'"
-             (click)="selectedMethod = 'simplex'">
-          <div class="method-card-top">
-            <span class="method-title">Standard Simplex</span>
-            <span class="method-check" *ngIf="selectedMethod === 'simplex'">✓</span>
-          </div>
-          <p class="method-desc">
-            For LP problems with all ≤ constraints. Iterative algebraic procedure using slack variables.
-          </p>
+      <div class="method-detected" [class.two-phase]="detectedMethod.key === 'twophase'">
+        <div class="method-detected-top">
+          <span class="method-detected-label">{{ detectedMethod.label }}</span>
         </div>
-
-        <div class="method-card" id="method-twophase"
-             [class.selected]="selectedMethod === 'twophase'"
-             (click)="selectedMethod = 'twophase'">
-          <div class="method-card-top">
-            <span class="method-title">Two-Phase Simplex</span>
-            <span class="method-check" *ngIf="selectedMethod === 'twophase'">✓</span>
-          </div>
-          <p class="method-desc">
-            Handles ≥ and = constraints using artificial variables to find an initial basic feasible solution.
-          </p>
-        </div>
-
+        <p class="method-detected-reason">{{ detectedMethod.reason }}</p>
       </div>
     </div>
+
 
     <div class="divider"></div>
 

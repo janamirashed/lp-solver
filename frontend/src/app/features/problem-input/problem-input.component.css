@@ -250,39 +250,37 @@
 }
 .btn-solve:active { transform: translateY(0); box-shadow: 0 2px 8px rgba(37,99,235,.25); }
 
-/* ── Method Cards ── */
-.method-cards { display: flex; flex-direction: column; gap: 10px; }
-
-.method-card {
-  position: relative;
-  border: 1.5px solid var(--border-subtle);
+/* ── Auto-detected Method Badge ── */
+.method-detected {
+  border: 1.5px solid var(--success-border);
+  background: var(--success-bg);
   border-radius: var(--radius-md);
   padding: 14px 16px;
-  cursor: pointer;
-  transition: all 0.22s ease;
-  background: var(--bg-surface);
-  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.method-card:hover {
-  border-color: var(--warm-border);
-  background: var(--warm-light);
-  transform: translateX(2px);
+.method-detected.two-phase {
+  border-color: var(--accent-border);
+  background: var(--accent-light);
 }
-.method-card.selected {
-  border-color: var(--warm-border);
-  background: var(--warm-light);
-  box-shadow: 0 0 0 3px rgba(217,119,6,.12);
-}
-
-.method-card-top {
+.method-detected-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 6px;
 }
-.method-title { font-size: 13px; font-weight: 700; color: var(--text-primary); }
-.method-check { color: var(--warm); font-weight: 800; font-size: 15px; }
-.method-desc  { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+.method-detected-icon { font-size: 14px; }
+.method-detected-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--success);
+  transition: color 0.3s ease;
+}
+.method-detected.two-phase .method-detected-label { color: var(--accent-dark); }
+.method-detected-reason {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
 
 /* ── Live Preview ── */
 .preview-box {
