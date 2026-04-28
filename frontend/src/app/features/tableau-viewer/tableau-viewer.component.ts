@@ -44,18 +44,27 @@ export class TableauViewerComponent implements OnInit {
   }
 
   private adapt(t: Tableau): TableauStep {
-    const numCols = t.table[0]?.length ?? 0;
-    const headers = [
-      ...Array.from({ length: numCols - 1 }, (_, i) => `C${i + 1}`),
-      'RHS',
-    ];
-    const rows: TableauRow[] = t.basisVariables.map((basis, rowIdx) => ({
-      basis,
-      values: t.table[rowIdx] ?? [],
-      isPivotRow: rowIdx === t.pivotRow,
-    }));
-    // Objective value is the RHS of the last row
-    const lastRow = t.table[t.table.length - 1] ?? [];
+    const lastRowIdx = t.table.length - 1;
+
+    // Use headers from backend if available; otherwise fall back to generic column names
+    const headers = t.headers?.length
+      ? t.headers
+      : [...Array.from({ length: (t.table[0]?.length ?? 1) - 1 }, (_, i) => `x${i + 1}`), 'RHS'];
+
+    // Build one TableauRow per matrix row
+    const rows: TableauRow[] = t.table.map((rowValues, rowIdx) => {
+      // Last row is always the Z (objective) row
+      if (rowIdx === lastRowIdx) {
+        return { basis: 'Z', values: rowValues, isPivotRow: false };
+      }
+      // For constraint rows: find the basis variable name using baseIndices[rowIdx]
+      const basisColIdx = t.baseIndices[rowIdx];
+      const basisName = basisColIdx < headers.length - 1 ? headers[basisColIdx] : `x${basisColIdx + 1}`;
+      return { basis: basisName, values: rowValues, isPivotRow: rowIdx === t.pivotRow };
+    });
+
+    // Objective value = RHS of the Z row (last row, last column)
+    const lastRow = t.table[lastRowIdx] ?? [];
     const objectiveValue = lastRow[lastRow.length - 1] ?? 0;
 
     return {

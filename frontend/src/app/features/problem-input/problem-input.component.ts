@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LpProblem, ConstraintType, SolverMethod } from '../../core/models/lp-problem.model';
+import { SolverService } from '../../core/services/solver.service';
 import { SolverStateService } from '../../core/services/solver-state.service';
 
 interface Constraint {
@@ -23,7 +24,7 @@ export class ProblemInputComponent implements OnInit {
   numConstraints = 2;
   isMaximize = true;
 
-  constructor(private state: SolverStateService, private router: Router) {}
+  constructor(private state: SolverStateService, private router: Router, private solverService: SolverService) {}
 
   objectiveCoeffs: number[] = [];
   constraints: Constraint[] = [];
@@ -111,12 +112,11 @@ export class ProblemInputComponent implements OnInit {
                                 .filter(i => i !== -1),
     };
 
-    // TODO: inject SolverService and replace the two lines below:
-    // this.solverService.solve(payload).subscribe(result => {
-    //   this.state.setResult(result);
-    //   this.router.navigate(['/results']);
-    // });
-    console.log('Payload ready:', payload);
+    // Call backend, store result in shared state, then navigate to results page
+    this.solverService.solve(payload).subscribe(result => {
+      this.state.setResult(result);
+      this.router.navigate(['/results']);
+    });
   }
 
   trackByIdx(i: number) { return i; }
