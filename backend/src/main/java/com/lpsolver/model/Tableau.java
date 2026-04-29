@@ -14,4 +14,5 @@ public class Tableau {
     private int pivotRow;
     private int pivotColumn;
     private String description;
+    private List<String> headers;
 }

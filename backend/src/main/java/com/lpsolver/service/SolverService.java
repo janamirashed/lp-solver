@@ -3,109 +3,69 @@ package com.lpsolver.service;
 import com.lpsolver.model.*;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
-// TODO: Inspect LpProblem and delegate to SimplexService or TwoPhaseService
 public class SolverService {
 
+    /**
+     * main solving method, initializes a tableau and delegates to simplex/two-phase
+     */
     public static SolverResult solve(LpProblem problem){
 
+        /// getting the problems parameters first
         SolverMethod method = problem.getMethod();
         List<List<Double>> constraints = problem.getConstraintCoefficients();
         List<ConstraintType> types = problem.getConstraintTypes();
-
         List<Double> objectiveCoefficients = problem.getObjectiveCoefficients();
+        List<Integer> unrestricted = problem.getUnrestrictedVariables();
         int originalSize = objectiveCoefficients.size();
+
+        /// putting the problem to a standard form and making the initial table
         List<AddedVarType> addedVars = standardize(constraints,objectiveCoefficients,types);
         List<List<Double>> initTable = tableOf(problem);
 
-        List<Double> artificalObjective = new ArrayList<>(Collections.nCopies(objectiveCoefficients.size(), 0.0));
+        /// gathering the remaining required parameters for the initial tableau
 
-        List<Double> zRow;
-
-
-//        System.out.println(objectiveCoefficients.size());
-        for (int i = 0; i < addedVars.size(); i++){
-            if (addedVars.get(i) == AddedVarType.ARTIFICIAL)
-                artificalObjective.set(originalSize + i, 1.0);
-
-        }
-
-//        int offset = originalSize;
         List<Integer> basis = getBases(addedVars, originalSize);
 
+        List<String> headers = new ArrayList<>();
+        setInitialHeaders(headers,addedVars,originalSize);
 
-        Tableau initialTableau = new Tableau(0,basis,addedVars,initTable,-1,-1,"Initial Tableau");
+        splitVars(constraints,objectiveCoefficients,unrestricted,headers);
+
+        Tableau initialTableau = new Tableau(0,basis,addedVars,initTable,-1,-1,"Initial Tableau",headers);
+
+        /// delegation to simplex or two-phase
+
         if(method == SolverMethod.SIMPLEX){
-            zRow = SimplexService.computeZRow(objectiveCoefficients, basis, initTable);
+            List<Double> zRow = SimplexService.computeZRow(objectiveCoefficients, basis, initTable);
             initTable.add(zRow);
-
 
             return SimplexService.simplex(initialTableau,problem.isMaximization());
         }
         else {
-            zRow = SimplexService.computeZRow(artificalObjective, basis, initTable);
-//            System.out.println(zRow.size());
-            initTable.add(zRow);
-
-            SolverResult firstRes = SimplexService.simplex(initialTableau, false);
-
-
-            Tableau newTableau = firstRes.getTableauSteps().get(firstRes.getTableauSteps().size() - 1);
-            List<List<Double>> newTable = newTableau.getTable();
-            List<Integer> artificialIndices = IntStream.range(0, addedVars.size())
-                                                        .filter(i -> addedVars.get(i) == AddedVarType.ARTIFICIAL)
-                                                        .map(e -> e + originalSize)
-                                                        .boxed()
-                                                        .collect(Collectors.toCollection(ArrayList::new));
-
-
-            newTable.remove(newTable.size() - 1); // remove old objective
-            removeCols(artificialIndices, newTable); //remove artificial cols
-//            printMatrix(newTable);
-            removeCoeff(artificialIndices, objectiveCoefficients);
-            List<Integer> remappedBases = new ArrayList<>();
-            for (int baseIdx : newTableau.getBaseIndices()){
-                int shift = 0;
-                for(int removedCol : artificialIndices){
-                    if(removedCol <= baseIdx) shift++;
-                }
-                remappedBases.add(baseIdx-shift);
-            }
-            zRow = SimplexService.computeZRow(objectiveCoefficients, remappedBases, newTableau.getTable());
-//            System.out.println(zRow.size());
-            newTable.add(zRow);
-//            printMatrix(newTable);
-            newTableau.setBaseIndices(remappedBases);
-            System.out.println("----- PHASE 2 ------");
-            return SimplexService.simplex(newTableau, problem.isMaximization());
+            return SimplexService.twoPhase(objectiveCoefficients, initialTableau, problem.isMaximization());
         }
     }
 
-    private static void removeCols(List<Integer> cols, List<List<Double>> table){
-//        for (Integer idx : cols)
-//            System.out.print(idx + " ");
-//        System.out.println("\n");
-        for (List<Double> row : table) {
-            for (int j = row.size() - 1; j >= 0; j--) {
-                if (cols.contains(j)) row.remove(j);
-            }
-        }
-
-    }
-    private static void removeCoeff(List<Integer> indices, List<Double> list){
-        for (int i = list.size() - 1; i >= 0; i--)
-            if (indices.contains(i))list.remove(i);
-    }
-
-    private static void splitVars(List<List<Double>> constraints,List<Double> objective,List<Integer> unrestricted)
+    /**
+     * Handles splitting variables in case they were unrestricted
+    */
+    private static void splitVars(List<List<Double>> constraints,
+                                  List<Double> objective,
+                                  List<Integer> unrestricted,
+                                  List<String> headers)
     {
+        /// used to keep track of the number of added vars by the split
         int offset = 0;
 
         for(int i:unrestricted){
+            /// changing the header of split var in the tableau
+            String toBeSplit = headers.get(i);
+            headers.set(i,toBeSplit.concat("_+"));
+            headers.add(i+1,toBeSplit.concat("_-"));
+
+            /// loops through all constraints and splits the variable
             for(int j =0;j<constraints.size();j++){
                 List<Double> currConstraint = constraints.get(j);
                 double currConstraintCoefficient =currConstraint.get(i);
@@ -117,9 +77,14 @@ public class SolverService {
         }
     }
 
+    /**
+     * puts the constraints to the standard form
+     */
     private static List<AddedVarType> standardize(List<List<Double>> constraints,
-                                                  List<Double> objectiveCoefficients, List<ConstraintType> types)
+                                                  List<Double> objectiveCoefficients,
+                                                  List<ConstraintType> types)
     {
+
         List<AddedVarType> added = new ArrayList<>();
         for (int i = 0; i < types.size(); i++) {
             ConstraintType currType = types.get(i);
@@ -142,17 +107,16 @@ public class SolverService {
                         }
 
                     }
-                    else
+                    else {
                         constraints.get(j).add(0.0);
-
-                    if(currType == ConstraintType.GE)
-                        constraints.get(j).add(0.0);
+                        if(currType == ConstraintType.GE)
+                            constraints.get(j).add(0.0);
+                    }
 
                 }
         }
         return added;
     }
-
 
     private static List<List<Double>> tableOf(LpProblem problem){
         List<List<Double>> table = new ArrayList<>();
@@ -169,15 +133,6 @@ public class SolverService {
         return table;
     }
 
-    public static void printMatrix(List<List<Double>> matrix){
-        for(List<Double> row : matrix){
-            for (Double ele : row)
-                System.out.print(String.format("%5." + 3 + "f", ele) + " ");
-            System.out.println();
-        }
-        System.out.println("\n\n");
-    }
-
     private static List<Integer> getBases (List<AddedVarType> addedVars, int offset){
         List<Integer> baseIndices = new ArrayList<>();
         for (int i = 0; i < addedVars.size(); i++) {
@@ -187,7 +142,31 @@ public class SolverService {
         return baseIndices;
     }
 
+    private static void setInitialHeaders(List<String> headers,
+                                          List<AddedVarType> addedVars,
+                                          int numberOfVars){
+        for(int i =0; i<numberOfVars;i++){
+            headers.add("x"+(i+1));
+        }
+        for(int i = 0; i<addedVars.size(); i++){
+            switch (addedVars.get(i)){
+                case SLACK -> headers.add("s"+(i+1));
+                case EXCESS -> headers.add("e"+(i+1));
+                case ARTIFICIAL -> {
+                    if(addedVars.get(i-1) == AddedVarType.EXCESS)
+                        headers.add("a"+(i));
+                    else headers.add("a"+i);
+                }
+            }
+        }
+    }
 
-
-
+    public static void printMatrix(List<List<Double>> matrix){
+        for(List<Double> row : matrix){
+            for (Double ele : row)
+                System.out.print(String.format("%5." + 3 + "f", ele) + " ");
+            System.out.println();
+        }
+        System.out.println("\n\n");
+    }
 }
