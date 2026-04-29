@@ -69,8 +69,8 @@ public class SimplexService {
         newTable.add(zRow);
         newTableau.setBaseIndices(remappedBases);
         SolverResult secondPhase = SimplexService.simplex(newTableau, isMax);
-        /// Concat the Results of phase 1 and phase 2
-        return secondPhase;
+
+        return combineResults(firstPhase, secondPhase);
     }
 
     public static SolverResult simplex(Tableau InitialTableau,boolean isMax){
@@ -131,7 +131,11 @@ public class SimplexService {
         return result;
     }
 
+    /// Variable related operations
 
+    /**
+     Gets the index of the variable having the best added profit
+     */
     private static int getEnteringIdx(boolean isMax, List<Double> zRow){
         int bestIdx = -1;
         int sign = (isMax)?1:-1;
@@ -145,6 +149,11 @@ public class SimplexService {
         return bestIdx;
     }
 
+    /**
+     Gets the index (in the row) of the basis having the smallest rhs/pivot ratio given the entering variable index
+     Note that : index returned says which of the basis to remove not their column-wise index
+     Example : returning index 0, 1 or 2 for an LP problem of 3 basis
+     */
     private static int getLeavingIdx(List<List<Double>> table,int pivotColumn){
         double minRatio = 1e9;
         int size = table.size();
@@ -162,6 +171,10 @@ public class SimplexService {
         return minIdx;
     }
 
+
+    /**
+     Eliminates elements using a pivot row (important for making a non-basic variable basic and vice versa)
+     */
     private static void eliminateByPivot(int pivotRow, int pivotCol, List<List<Double>> table){
         if(table == null) return;
         if(pivotRow >= table.size()){
@@ -187,6 +200,10 @@ public class SimplexService {
         }
     }
 
+
+    /**
+     Uses a running dot product technique to efficiently compute the ZRow using the objective function, bases and coefficient matrix
+     */
     public static List<Double> computeZRow(List<Double> objectiveCoefficients, List<Integer> basesIndices, List<List<Double>> table){
         List<Double> zRow = new ArrayList<>(objectiveCoefficients);
         zRow.add(0.0);
@@ -204,6 +221,7 @@ public class SimplexService {
         return zRow;
     }
 
+    /// Methods essential for removing the trace of some variables (crucial for removing the artificial variables post-phase 1)
     private static void removeColumns(List<Integer> cols, List<List<Double>> table){
         for (List<Double> row : table)
             for (int j = row.size() - 1; j >= 0; j--)
@@ -215,6 +233,17 @@ public class SimplexService {
             if (indices.contains(i))list.remove(i);
     }
 
+    private static SolverResult combineResults(SolverResult firstResult, SolverResult secondResult){
+        SolverResult finalResult = new SolverResult();
+        List<Tableau> tableauSteps = new ArrayList<>(firstResult.getTableauSteps());
+        tableauSteps.addAll(secondResult.getTableauSteps());
+        finalResult.setTableauSteps(tableauSteps);
+
+        finalResult.setStatus(secondResult.getStatus());
+        finalResult.setOptimalValue(secondResult.getOptimalValue());
+        finalResult.setVariableValues(secondResult.getVariableValues());
+        return finalResult;
+    }
 
     public static void main(String[] args){
         List<List<Double>> table = new ArrayList<>();
