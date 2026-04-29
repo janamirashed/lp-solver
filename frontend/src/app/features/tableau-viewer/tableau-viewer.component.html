@@ -2,13 +2,9 @@
 
   <!-- ── Header ── -->
   <div class="viewer-header">
-    <div class="header-left">
-      <span class="phase-badge">Phase {{ current.phase }}</span>
-      <span class="algo-label">Simplex Algorithm</span>
-    </div>
     <div class="step-nav">
       <button class="nav-btn" id="btn-prev" (click)="prev()" [disabled]="currentStep === 0">‹</button>
-      <span class="step-counter">Step {{ current.stepNumber }} of {{ totalSteps }}</span>
+      <span class="step-counter">Step {{ currentStep + 1 }} of {{ totalSteps }}</span>
       <button class="nav-btn" id="btn-next" (click)="next()" [disabled]="currentStep === totalSteps - 1">›</button>
     </div>
   </div>
@@ -23,19 +19,17 @@
           <tr>
             <th class="basis-col">Basis</th>
             <th *ngFor="let h of current.headers; let j = index; trackBy: trackByIdx"
-                [class.pivot-header]="j === current.pivotCol">
+              [class.pivot-header]="j === current.pivotCol">
               {{ h }}
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let row of current.rows; let i = index; trackBy: trackByIdx"
-              [class.z-row]="isZRow(i)"
-              [class.pivot-row]="row.isPivotRow && !isZRow(i)">
+          <tr *ngFor="let row of current.rows; let i = index; trackBy: trackByIdx" [class.z-row]="isZRow(i)"
+            [class.pivot-row]="row.isPivotRow && !isZRow(i)">
             <td class="basis-cell">{{ row.basis }}</td>
             <td *ngFor="let val of row.values; let j = index; trackBy: trackByIdx"
-                [class.pivot-cell]="isPivotCell(i, j)"
-                [class.negative]="val < 0 && isZRow(i)">
+              [class.pivot-cell]="isPivotCell(i, j)" [class.negative]="val < 0 && isZRow(i)">
               {{ formatVal(val) }}
             </td>
           </tr>
@@ -47,19 +41,6 @@
     <div class="description-bar">
       <span class="info-icon">ℹ</span>
       <span class="description-text">{{ current.description }}</span>
-    </div>
-  </div>
-
-  <!-- ── Step Analysis ── -->
-  <div class="analysis-card">
-    <div class="analysis-header">
-      <h2 class="card-title">Step Analysis</h2>
-    </div>
-    <div class="log-box">
-      <p class="log-line" *ngFor="let line of current.log; let i = index; trackBy: trackByIdx"
-         [class.log-highlight]="line.includes('Minimum') || line.includes('Commencing')">
-        {{ line }}
-      </p>
     </div>
   </div>
 

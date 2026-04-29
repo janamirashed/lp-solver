@@ -21,6 +21,7 @@ public class SimplexService {
 
         /// Creating the new objective for minimizing the artificial variables.
         List<Double> artificialObjective = new ArrayList<>(Collections.nCopies(objectiveCoefficients.size(), 0.0));
+//        System.out.println(objectiveCoefficients.size());
         for (int i = 0; i < addedVars.size(); i++)
             if (addedVars.get(i) == AddedVarType.ARTIFICIAL)
                 artificialObjective.set(originalSize + i, 1.0);
@@ -28,12 +29,16 @@ public class SimplexService {
         /// computing initial ZRow
         List<Double> zRow = SimplexService.computeZRow(artificialObjective, basis, initialTable);
         initialTable.add(zRow);
+//        SolverService.printMatrix(initialTable);
 
+        initialTableau.setDescription("Phase 1: Initial Tableau");
         SolverResult firstPhase = SimplexService.simplex(initialTableau, false);
         Tableau firstPhaseTableau = firstPhase.getTableauSteps().get(firstPhase.getTableauSteps().size() - 1);
         for (int i = 0; i < addedVars.size(); i++){
             if (addedVars.get(i) == AddedVarType.ARTIFICIAL && firstPhaseTableau.getBaseIndices().contains(i + originalSize)){
                 // not all artificial vars were eliminated
+                Tableau lastStep = firstPhase.getTableauSteps().get(firstPhase.getTableauSteps().size() - 1);
+                lastStep.setDescription(lastStep.getDescription() + " | Infeasible: artificial variable remains in basis");
                 firstPhase.setStatus(SolverStatus.INFEASIBLE);
                 return firstPhase;
             }
@@ -41,7 +46,12 @@ public class SimplexService {
         }
 
         /// --- Phase 2 ---
-        Tableau newTableau = firstPhase.getTableauSteps().get(firstPhase.getTableauSteps().size() - 1);
+        System.out.println("Phase 2");
+        Tableau newTableau = new Tableau(firstPhaseTableau.getStepNumber() + 1,
+                firstPhaseTableau.getBaseIndices(), firstPhaseTableau.getAddedVars(),
+                firstPhaseTableau.getTable(), firstPhaseTableau.getPivotRow(), firstPhaseTableau.getPivotColumn(),
+                "Phase 2 : Initial Tableau", firstPhaseTableau.getHeaders()
+                );
         List<List<Double>> newTable = newTableau.getTable();
         List<Integer> artificialIndices = IntStream.range(0, addedVars.size())
                 .filter(i -> addedVars.get(i) == AddedVarType.ARTIFICIAL)
@@ -68,6 +78,7 @@ public class SimplexService {
         zRow = SimplexService.computeZRow(objectiveCoefficients, remappedBases, newTableau.getTable());
         newTable.add(zRow);
         newTableau.setBaseIndices(remappedBases);
+        newTableau.setDescription("Phase 2: Initial Tableau (artificial variables removed)");
         SolverResult secondPhase = SimplexService.simplex(newTableau, isMax);
 
         return combineResults(firstPhase, secondPhase);
@@ -93,16 +104,26 @@ public class SimplexService {
             int LeavingIdx = getLeavingIdx(table,EnteringIdx);
             if (LeavingIdx == -1){ // ratio test can only yield -ve ratios (can proceed to infinity)
                 result.setStatus(SolverStatus.UNBOUNDED);
+                Tableau unboundedSnap = new Tableau(stepNo, new ArrayList<>(currBases), InitialTableau.getAddedVars(),
+                        table, -1, EnteringIdx,
+                        "Unbounded: no valid pivot found for entering variable " + headers.get(EnteringIdx), headers);
+                result.getTableauSteps().add(unboundedSnap);
                 return result;
             }
 
             currBases.set(LeavingIdx,EnteringIdx);
 
+            String leavingName = headers.get(currBases.get(LeavingIdx));
+            String enteringName = headers.get(EnteringIdx);
+
             eliminateByPivot(LeavingIdx,EnteringIdx,table);
+
+            String desc = String.format("Step %d: %s enters, %s leaves (pivot row %d, col %d)",
+                    stepNo, enteringName, leavingName, LeavingIdx, EnteringIdx);
 
             result.getTableauSteps().add(new Tableau(stepNo,currBases,InitialTableau.getAddedVars(),
                     table,LeavingIdx,EnteringIdx
-                    ,"lorem ipsum",headers));
+                    ,desc,headers));
 
             stepNo++;
             EnteringIdx = getEnteringIdx(isMax,table.get(table.size()-1));
@@ -188,6 +209,7 @@ public class SimplexService {
                 .stream().map(e -> e/pivot)
                 .collect(Collectors.toCollection(ArrayList::new)));
         // make the pivot a '1'
+        SolverService.printMatrix(table);
 
         for (int i = 0; i < table.size(); i++) {
             if (i == pivotRow) continue;
@@ -246,14 +268,100 @@ public class SimplexService {
     }
 
     public static void main(String[] args){
-        List<List<Double>> table = new ArrayList<>();
-        table.add(new ArrayList<>(List.of(10.0, 30.0, -1.0)));
-        table.add(new ArrayList<>(List.of(40.0, 20.0, -1.0)));
-        table.add(new ArrayList<>(List.of(1.0, 1.0, 0.0)));
 
-        List<Double> rhs = new ArrayList<>(List.of(0.0, 0.0,1.0));
-        List<Double> obj = new ArrayList<>(List.of(0.0, 0.0, 1.0));
-        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.GE, ConstraintType.GE,ConstraintType.EQ));
+        /// Testcase 1
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(-1.0, 1.0, 2.0, 1.0, 2.0)));
+//        table.add(new ArrayList<>(List.of(-1.0, 2.0, 3.0, 1.0, 1.0)));
+//        table.add(new ArrayList<>(List.of(-1.0, 1.0, 1.0, 2.0, 1.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(7.0, 6.0,4.0));
+//        List<Double> obj = new ArrayList<>(List.of(-2.0, 4.0, 7.0, 1.0, 5.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.EQ, ConstraintType.EQ,ConstraintType.EQ));
+
+        /// Testcase 2
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(2.0, 1.0, 2.0)));
+//        table.add(new ArrayList<>(List.of(3.0, 3.0, 1.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(4.0, 3.0));
+//        List<Double> obj = new ArrayList<>(List.of(4.0, 1.0, 1.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.EQ, ConstraintType.EQ));
+
+        /// Testcase 3
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(-1.0, 3.0)));
+//        table.add(new ArrayList<>(List.of(1.0, -3.0)));
+//        table.add(new ArrayList<>(List.of(1.0, 1.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(6.0, 6.0, 1.0));
+//        List<Double> obj = new ArrayList<>(List.of(6.0, 1.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.LE, ConstraintType.EQ,ConstraintType.GE));
+
+        /// Testcase 4
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(1.0, 1.0)));
+//        table.add(new ArrayList<>(List.of(1.0, 3.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(4.0, 6.0));
+//        List<Double> obj = new ArrayList<>(List.of(2.0, 3.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.LE, ConstraintType.LE));
+
+
+        /// Testcase 5
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(1.0,1.0,1.0)));
+//        table.add(new ArrayList<>(List.of(2.0, 1.0, 2.0)));
+//
+//
+//        List<Double> rhs = new ArrayList<>(List.of(10.0, 15.0));
+//        List<Double> obj = new ArrayList<>(List.of(3.0, 2.0, 5.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.LE, ConstraintType.LE));
+
+        /// Testcase 6
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(1.0, 2.0)));
+//        table.add(new ArrayList<>(List.of(3.0, 1.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(10.0, 12.0));
+//        List<Double> obj = new ArrayList<>(List.of(1.0, 1.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.LE, ConstraintType.LE));
+
+
+        /// Testcase 7
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(1.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(10.0));
+//        List<Double> obj = new ArrayList<>(List.of(5.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.LE));
+
+
+        /// Testcase 8
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(1.0, 1.0)));
+//        table.add(new ArrayList<>(List.of(1.0, 2.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(2.0, 8.0));
+//        List<Double> obj = new ArrayList<>(List.of(2.0, 3.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.GE, ConstraintType.LE));
+
+        /// Testcase 9
+//        List<List<Double>> table = new ArrayList<>();
+//        table.add(new ArrayList<>(List.of(1.0, 1.0)));
+//        table.add(new ArrayList<>(List.of(1.0, 1.0)));
+//
+//        List<Double> rhs = new ArrayList<>(List.of(4.0, 6.0));
+//        List<Double> obj = new ArrayList<>(List.of(1.0, 1.0));
+//        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.LE, ConstraintType.GE));
+
+        List<List<Double>> table = new ArrayList<>();
+        table.add(new ArrayList<>(List.of(1.0, 1.0)));
+        table.add(new ArrayList<>(List.of(1.0, 2.0)));
+
+        List<Double> rhs = new ArrayList<>(List.of(2.0, 8.0));
+        List<Double> obj = new ArrayList<>(List.of(2.0, 3.0));
+        List<ConstraintType> constraintTypes = new ArrayList<>(List.of(ConstraintType.GE, ConstraintType.LE));
 
         LpProblem problem = new LpProblem();
         problem.setMethod(SolverMethod.TWO_PHASE);
@@ -272,10 +380,11 @@ public class SimplexService {
             System.out.println();
             SolverService.printMatrix(step.getTable());
         }
-        SolverService.printMatrix(result.getTableauSteps().get(result.getTableauSteps().size() - 1).getTable());
+//        for (Double val : result.getVariableValues())
+//            System.out.println(val);
+//        SolverService.printMatrix(result.getTableauSteps().get(result.getTableauSteps().size() - 1).getTable());
+        System.out.println(result.getStatus());
         System.out.println(result.getOptimalValue());
     }
-
-
 
 }

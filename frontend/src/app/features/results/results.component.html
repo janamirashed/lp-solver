@@ -7,8 +7,14 @@
     </div>
     <div class="obj-value-block">
       <span class="obj-label">Objective Value</span>
-      <span class="obj-value">{{ objectiveValue | number: '1.2-2' }}</span>
+      <span class="obj-value">{{ objectiveValue | number: '1.2-4' }}</span>
     </div>
+  </div>
+
+  <!-- ── Status Message (INFEASIBLE / UNBOUNDED) ── -->
+  <div class="status-message" [class]="statusClass" *ngIf="statusMessage">
+    <span class="msg-icon">⚠</span>
+    <span>{{ statusMessage }}</span>
   </div>
 
   <!-- ── Main Grid ── -->
@@ -18,7 +24,6 @@
     <div class="card var-card">
       <div class="card-header">
         <h2 class="card-title">Final Variable States</h2>
-        <span class="tolerance-badge">Tolerance: {{ tolerance }}</span>
       </div>
 
       <table class="var-table" id="var-table">
@@ -55,10 +60,6 @@
         <div class="metric-row">
           <span class="metric-key">Pivots</span>
           <span class="metric-val">{{ executionMetrics.pivots }}</span>
-        </div>
-        <div class="metric-row">
-          <span class="metric-key">CPU Time</span>
-          <span class="metric-val">{{ executionMetrics.cpuTime }}</span>
         </div>
         <div class="metric-row">
           <span class="metric-key">Algorithm</span>

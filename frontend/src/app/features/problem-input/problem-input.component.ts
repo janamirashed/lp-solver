@@ -23,6 +23,8 @@ export class ProblemInputComponent implements OnInit {
   numVars = 3;
   numConstraints = 2;
   isMaximize = true;
+  isLoading = false;
+  errorMessage = '';
 
   constructor(private state: SolverStateService, private router: Router, private solverService: SolverService) {}
 
@@ -81,15 +83,15 @@ export class ProblemInputComponent implements OnInit {
   // Auto-detect: any ≥ or = constraint, or unrestricted variable → Two-Phase
   get detectedMethod(): { label: string; key: 'simplex' | 'twophase'; reason: string } {
     const hasGeOrEq     = this.constraints.some(c => c.type === '≥' || c.type === '=');
-    const hasUnrestricted = this.unrestrictedVars.some(u => u);
+    // const hasUnrestricted = this.unrestrictedVars.some(u => u);
     if (hasGeOrEq) {
       return { label: 'Two-Phase Simplex', key: 'twophase',
                reason: 'Detected ≥ or = constraint — artificial variables required.' };
     }
-    if (hasUnrestricted) {
-      return { label: 'Two-Phase Simplex', key: 'twophase',
-               reason: 'Detected unrestricted variable — variable substitution + Two-Phase required.' };
-    }
+    // if (hasUnrestricted) {
+    //   return { label: 'Two-Phase Simplex', key: 'twophase',
+    //            reason: 'Detected unrestricted variable — variable substitution + Two-Phase required.' };
+    // }
     return { label: 'Standard Simplex', key: 'simplex',
              reason: 'All constraints are ≤ with non-negative variables.' };
   }
@@ -113,9 +115,19 @@ export class ProblemInputComponent implements OnInit {
     };
 
     // Call backend, store result in shared state, then navigate to results page
-    this.solverService.solve(payload).subscribe(result => {
-      this.state.setResult(result);
-      this.router.navigate(['/results']);
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.solverService.solve(payload).subscribe({
+      next: (result) => {
+        this.isLoading = false;
+        this.state.setResult(result);
+        this.router.navigate(['/results']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.errorMessage = 'Failed to reach the solver backend. Make sure the server is running on port 8080.';
+        console.error('Solver error:', err);
+      },
     });
   }
 

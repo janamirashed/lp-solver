@@ -88,9 +88,17 @@
     </div>
 
     <!-- Solve Button -->
-    <button class="btn-solve" id="btn-solve" (click)="solveProblem()">
-      Solve Problem
+    <button class="btn-solve" id="btn-solve" (click)="solveProblem()" [disabled]="isLoading">
+      <span *ngIf="!isLoading">Solve Problem</span>
+      <span *ngIf="isLoading" class="btn-loading">
+        <span class="spinner"></span> Solving…
+      </span>
     </button>
+
+    <div class="error-banner" *ngIf="errorMessage">
+      <span class="error-icon">⚠</span>
+      <span>{{ errorMessage }}</span>
+    </div>
 
   </section>
 

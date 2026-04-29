@@ -20,18 +20,23 @@ public class SolverService {
         List<Integer> unrestricted = problem.getUnrestrictedVariables();
         int originalSize = objectiveCoefficients.size();
 
+        printMatrix(constraints);
         /// putting the problem to a standard form and making the initial table
         List<AddedVarType> addedVars = standardize(constraints,objectiveCoefficients,types);
-        List<List<Double>> initTable = tableOf(problem);
-
-        /// gathering the remaining required parameters for the initial tableau
-
-        List<Integer> basis = getBases(addedVars, originalSize);
 
         List<String> headers = new ArrayList<>();
         setInitialHeaders(headers,addedVars,originalSize);
 
-        splitVars(constraints,objectiveCoefficients,unrestricted,headers);
+        int addedFromSplit = splitVars(constraints,objectiveCoefficients,unrestricted,headers);
+
+        List<List<Double>> initTable = tableOf(problem);
+        SolverService.printMatrix(initTable);
+
+        /// gathering the remaining required parameters for the initial tableau
+
+        List<Integer> basis = getBases(addedVars, originalSize+addedFromSplit);
+
+
 
         Tableau initialTableau = new Tableau(0,basis,addedVars,initTable,-1,-1,"Initial Tableau",headers);
 
@@ -51,7 +56,7 @@ public class SolverService {
     /**
      * Handles splitting variables in case they were unrestricted
     */
-    private static void splitVars(List<List<Double>> constraints,
+    private static int splitVars(List<List<Double>> constraints,
                                   List<Double> objective,
                                   List<Integer> unrestricted,
                                   List<String> headers)
@@ -61,20 +66,32 @@ public class SolverService {
 
         for(int i:unrestricted){
             /// changing the header of split var in the tableau
-            String toBeSplit = headers.get(i);
-            headers.set(i,toBeSplit.concat("_+"));
-            headers.add(i+1,toBeSplit.concat("_-"));
+            String toBeSplit = headers.get(i+offset);
+            headers.set(i+offset,toBeSplit+("_+"));
+            headers.add(i+1+offset,toBeSplit+("_-"));
 
             /// loops through all constraints and splits the variable
             for(int j =0;j<constraints.size();j++){
                 List<Double> currConstraint = constraints.get(j);
-                double currConstraintCoefficient =currConstraint.get(i);
-                currConstraint.add(i+offset+1,-1*currConstraintCoefficient);
+                double currConstraintCoefficient =currConstraint.get(i+offset);
+
+                System.out.println(currConstraint.size());
+                for(Double ele : currConstraint)System.out.print(ele + " ");
+                System.out.println();
+
+                currConstraint.add(i+offset+1,-1.0*currConstraintCoefficient);
+                System.out.println("Adding a var at " + j + "th Row + " + (i + offset + 1) + " Column Now row is of size " + currConstraint.size());
+
+                System.out.println(currConstraint.size());
+                for(Double ele : currConstraint)System.out.print(ele + " ");
+                System.out.println();
+
             }
-            objective.add(i+offset+1,-1*objective.get(i));
+            objective.add(i+offset+1,-1.0*objective.get(i+offset));
 
             offset++;
         }
+        return offset;
     }
 
     /**
@@ -153,7 +170,7 @@ public class SolverService {
                 case SLACK -> headers.add("s"+(i+1));
                 case EXCESS -> headers.add("e"+(i+1));
                 case ARTIFICIAL -> {
-                    if(addedVars.get(i-1) == AddedVarType.EXCESS)
+                    if(i>0 && addedVars.get(i-1) == AddedVarType.EXCESS)
                         headers.add("a"+(i));
                     else headers.add("a"+i);
                 }

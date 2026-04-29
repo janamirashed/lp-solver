@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { SolverStatus } from '../../core/models/solver-result.model';
+import { Router, RouterLink } from '@angular/router';
+import { SolverResult, SolverStatus, Tableau } from '../../core/models/solver-result.model';
 import { SolverStateService } from '../../core/services/solver-state.service';
 
 @Component({
@@ -13,40 +13,67 @@ import { SolverStateService } from '../../core/services/solver-state.service';
 })
 export class ResultsComponent implements OnInit {
   status: SolverStatus = 'OPTIMAL';
-  objectiveValue = 14.0;
+  objectiveValue = 0;
   tolerance = '1E-9';
 
-  variableValues = [
-    { name: 'x\u2081', type: 'Decision', value: 2.0 },
-    { name: 'x\u2082', type: 'Decision', value: 6.0 },
-    { name: 's\u2081', type: 'Slack', value: 0.0 },
-    { name: 's\u2082', type: 'Slack', value: 4.5 },
-  ];
+  variableValues: { name: string; type: string; value: number }[] = [];
 
   executionMetrics = {
-    iterations: 4,
-    pivots: 3,
-    cpuTime: '0.0012s',
-    algorithm: 'Primal Simplex',
+    iterations: 0,
+    pivots: 0,
+    algorithm: '',
   };
 
-  constructor(private state: SolverStateService) { }
+  constructor(private state: SolverStateService, private router: Router) { }
 
   ngOnInit() {
     const result = this.state.getResult();
-    if (!result) return; // keep demo data
+    if (!result) {
+      this.router.navigate(['/solver']);
+      return;
+    }
 
     this.status = result.status;
     this.objectiveValue = result.optimalValue;
-    this.variableValues = result.variableValues.map((val, i) => ({
-      name: `x${this.sub(i + 1)}`,
-      type: 'Decision',
-      value: val,
-    }));
+
+    // Use headers from the last tableau to get proper variable names & types
+    const lastTableau = result.tableauSteps[result.tableauSteps.length - 1];
+    const headers = lastTableau?.headers ?? [];
+
+    const rawVars = result.variableValues.map((val, i) => {
+      const rawName = i < headers.length ? headers[i] : `x${i + 1}`;
+      const name = rawName.replace(/_\+$/, '⁺').replace(/_-$/, '⁻');
+      let type = 'Decision';
+      if (rawName.startsWith('s')) type = 'Slack';
+      else if (rawName.startsWith('e')) type = 'Excess';
+      else if (rawName.startsWith('a')) type = 'Artificial';
+      return { name, rawName, type, value: val };
+    });
+
+    // Insert computed rows for split unrestricted variables (x_+ / x_-)
+    const merged: { name: string; type: string; value: number }[] = [];
+    for (let i = 0; i < rawVars.length; i++) {
+      merged.push({ name: rawVars[i].name, type: rawVars[i].type, value: rawVars[i].value });
+      // Check if this is a _+ variable followed by its _- counterpart
+      if (rawVars[i].rawName.endsWith('_+') && i + 1 < rawVars.length && rawVars[i + 1].rawName.endsWith('_-')) {
+        const baseName = rawVars[i].rawName.slice(0, -2); // strip "_+"
+        const computedVal = rawVars[i].value - rawVars[i + 1].value;
+        merged.push({ name: rawVars[i + 1].name, type: rawVars[i + 1].type, value: rawVars[i + 1].value });
+        merged.push({ name: `${baseName} = ${rawVars[i].name} − ${rawVars[i + 1].name}`, type: 'Computed', value: computedVal });
+        i++; // skip the _- entry since we already pushed it
+      }
+    }
+    this.variableValues = merged;
+
+    // Detect algorithm from addedVars across all tableau steps
+    const hasArtificial = result.tableauSteps.some(
+      t => t.addedVars?.some(v => v === 'ARTIFICIAL')
+    );
+
     this.executionMetrics = {
-      ...this.executionMetrics,
       iterations: result.tableauSteps.length,
       pivots: result.tableauSteps.filter(t => t.pivotRow >= 0).length,
+      algorithm: hasArtificial ? 'Two-Phase Simplex' : 'Primal Simplex',
     };
   }
 
