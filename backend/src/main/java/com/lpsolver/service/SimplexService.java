@@ -84,49 +84,56 @@ public class SimplexService {
         return combineResults(firstPhase, secondPhase);
     }
 
-    public static SolverResult simplex(Tableau InitialTableau,boolean isMax){
+    public static SolverResult simplex(Tableau InitialTableau, boolean isMax){
         SolverResult result = new SolverResult();
         result.setTableauSteps(new ArrayList<>());
-        result.getTableauSteps().add(InitialTableau);
 
         List<List<Double>> table = InitialTableau.getTable();
-        List<Integer> currBases = InitialTableau.getBaseIndices();
+        // Bug fix: copy currBases so modifying it doesn't corrupt the initial tableau's indices
+        List<Integer> currBases = new ArrayList<>(InitialTableau.getBaseIndices());
         List<String> headers = InitialTableau.getHeaders();
 
         int rows = table.size();
         int col = table.get(0).size();
 
-        int EnteringIdx = getEnteringIdx(isMax,table.get(table.size()-1));
+        // Bug fix: deep copy the initial state so later pivots don't overwrite this snapshot
+        result.getTableauSteps().add(new Tableau(
+                InitialTableau.getStepNumber(), new ArrayList<>(currBases),
+                InitialTableau.getAddedVars(), deepCopy(table),
+                InitialTableau.getPivotRow(), InitialTableau.getPivotColumn(),
+                InitialTableau.getDescription(), headers));
+
+        int EnteringIdx = getEnteringIdx(isMax, table.get(table.size()-1));
         int stepNo = 1;
 
         while (EnteringIdx != -1){
             System.out.println("Entering " + EnteringIdx);
-            int LeavingIdx = getLeavingIdx(table,EnteringIdx);
+            int LeavingIdx = getLeavingIdx(table, EnteringIdx);
             if (LeavingIdx == -1){ // ratio test can only yield -ve ratios (can proceed to infinity)
                 result.setStatus(SolverStatus.UNBOUNDED);
                 Tableau unboundedSnap = new Tableau(stepNo, new ArrayList<>(currBases), InitialTableau.getAddedVars(),
-                        table, -1, EnteringIdx,
+                        deepCopy(table), -1, EnteringIdx,
                         "Unbounded: no valid pivot found for entering variable " + headers.get(EnteringIdx), headers);
                 result.getTableauSteps().add(unboundedSnap);
                 return result;
             }
 
-            currBases.set(LeavingIdx,EnteringIdx);
-
+            // Bug fix: get names BEFORE updating currBases — otherwise leavingName == enteringName
             String leavingName = headers.get(currBases.get(LeavingIdx));
             String enteringName = headers.get(EnteringIdx);
 
-            eliminateByPivot(LeavingIdx,EnteringIdx,table);
+            currBases.set(LeavingIdx, EnteringIdx);
+            eliminateByPivot(LeavingIdx, EnteringIdx, table);
 
             String desc = String.format("Step %d: %s enters, %s leaves (pivot row %d, col %d)",
                     stepNo, enteringName, leavingName, LeavingIdx, EnteringIdx);
 
-            result.getTableauSteps().add(new Tableau(stepNo,currBases,InitialTableau.getAddedVars(),
-                    table,LeavingIdx,EnteringIdx
-                    ,desc,headers));
+            // Bug fix: deep copy table and currBases so this snapshot isn't overwritten by future pivots
+            result.getTableauSteps().add(new Tableau(stepNo, new ArrayList<>(currBases), InitialTableau.getAddedVars(),
+                    deepCopy(table), LeavingIdx, EnteringIdx, desc, headers));
 
             stepNo++;
-            EnteringIdx = getEnteringIdx(isMax,table.get(table.size()-1));
+            EnteringIdx = getEnteringIdx(isMax, table.get(table.size()-1));
         }
 
         ///  Evaluating the variable values
@@ -143,13 +150,19 @@ public class SimplexService {
                 result.setOptimalValue(0);
                 return result;
             }
-
         }
         /// will need to check for the split vars and do x(i) = x(i) - x(i+1) on each of them
         result.setOptimalValue(-table.get(rows - 1).get(col - 1));
         result.setStatus(SolverStatus.OPTIMAL);
 
         return result;
+    }
+
+    // Returns a deep copy of a 2D list so snapshots are not affected by future in-place modifications
+    private static List<List<Double>> deepCopy(List<List<Double>> table){
+        return table.stream()
+                .map(row -> new ArrayList<>(row))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /// Variable related operations

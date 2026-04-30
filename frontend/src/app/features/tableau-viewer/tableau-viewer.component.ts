@@ -52,8 +52,12 @@ export class TableauViewerComponent implements OnInit {
     // Use headers from backend if available; otherwise fall back to generic column names
     const rawHeaders = t.headers?.length
       ? t.headers
-      : [...Array.from({ length: (t.table[0]?.length ?? 1) - 1 }, (_, i) => `x${i + 1}`), 'RHS'];
-    const headers = rawHeaders.map(h => h.replace(/_\+$/, '⁺').replace(/_-$/, '⁻'));
+      : Array.from({ length: (t.table[0]?.length ?? 1) - 1 }, (_, i) => `x${i + 1}`);
+    // Backend may not include "RHS" — always ensure it is the last header so column count matches table
+    const withRhs = rawHeaders[rawHeaders.length - 1]?.toUpperCase() === 'RHS'
+      ? rawHeaders
+      : [...rawHeaders, 'RHS'];
+    const headers = withRhs.map(h => h.replace(/_\+$/, '⁺').replace(/_-$/, '⁻'));
 
     // Build one TableauRow per matrix row
     const rows: TableauRow[] = t.table.map((rowValues, rowIdx) => {
@@ -67,9 +71,9 @@ export class TableauViewerComponent implements OnInit {
       return { basis: basisName, values: rowValues, isPivotRow: rowIdx === t.pivotRow };
     });
 
-    // Objective value = RHS of the Z row (last row, last column)
+    // Z row RHS stores -Z (simplex convention) — negate to show the actual objective value
     const lastRow = t.table[lastRowIdx] ?? [];
-    const objectiveValue = lastRow[lastRow.length - 1] ?? 0;
+    const objectiveValue = -(lastRow[lastRow.length - 1] ?? 0);
 
     return {
       stepNumber: t.stepNumber,
