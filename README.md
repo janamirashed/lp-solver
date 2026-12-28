@@ -2,11 +2,19 @@
 
 # LP Solver
 
-**A full-stack linear programming solver implementing Primal Simplex and Two-Phase Simplex — with a step-by-step tableau viewer showing each pivot.**
+**A full-stack linear programming solver implementing Primal Simplex and Two-Phase Simplex, with a step-by-step tableau viewer showing each pivot.**
 
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+[![Java](https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://www.java.com/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Angular](https://img.shields.io/badge/Angular-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
+
+<sub>
+<a href="#overview">Overview</a> &nbsp;·&nbsp;
+<a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
+<a href="#features">Features</a> &nbsp;·&nbsp;
+<a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
+<a href="#running-locally">Run Locally</a>
+</sub>
 
 </div>
 
@@ -14,7 +22,7 @@
 
 ## Overview
 
-Users define an LP problem (objective function, constraints, variable types) through a form, and the backend solves it using either Primal Simplex or Two-Phase Simplex — auto-detected based on the problem structure. The result page shows the solution status, optimal value, and variable assignments. A tableau viewer then lets the user step through every simplex iteration with highlighted pivot cells and basis tracking.
+Users define an LP problem (objective function, constraints, variable types) through a form, and the backend solves it using either Primal Simplex or Two-Phase Simplex (auto-detected based on the problem structure). The result page shows the solution status, optimal value, and variable assignments. A tableau viewer then lets the user step through every simplex iteration with highlighted pivot cells and basis tracking.
 
 ---
 
@@ -42,7 +50,7 @@ Users define an LP problem (objective function, constraints, variable types) thr
 ## Tech Stack
 
 | Layer | Technology |
-|-------|------------|
+| :--- | :--- |
 | Backend | Java 17, Spring Boot, Maven |
 | Solver | Primal Simplex + Two-Phase Simplex (custom Java implementation) |
 | Frontend | Angular, TypeScript |
@@ -74,3 +82,14 @@ App available at `http://localhost:4200`
 ## Authors
 
 Jana Rashed · Yousef Walid · Nour El Atawy
+
+---
+
+<div align="center">
+<sub>
+<strong>Jana Rashed</strong> &nbsp;·&nbsp;
+<a href="https://github.com/janamirashed">GitHub</a> &nbsp;·&nbsp;
+<a href="https://www.linkedin.com/in/jana-rashed/">LinkedIn</a> &nbsp;·&nbsp;
+<a href="https://janamirashed.github.io/my-portfolio/">Portfolio</a>
+</sub>
+</div>
